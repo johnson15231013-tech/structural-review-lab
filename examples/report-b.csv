@@ -1,0 +1,4 @@
+member,load_case,axial_force,unit,sign_convention
+DEMO-B02,SLS-01,-100,kN,tension_positive
+DEMO-B01,SLS-01,-120000,N,tension_positive
+DEMO-B04,SLS-02,0.025,MN,tension_positive

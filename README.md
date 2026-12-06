@@ -1,25 +1,36 @@
 # Structural Review Lab
 
-A portfolio demo inspired by a CAD beam-label reconciliation workflow. The example uses entirely fictional member IDs and report values. It demonstrates a second review task: reconciling axial-force sign conventions before comparing results.
+A portfolio demo for comparing axial forces from two structural calculation reports. It grew out of the same review habit as a CAD beam-label reconciliation workflow: match records first and keep each source visible. All examples are fictional.
 
-## Run
+## Reproduce the review
 
-`python review.py`
+Requires Python 3.10+ and uses the standard library. Run from the repository root:
 
-The script compares two reports for the same member and load case, expresses both values in kN with compression positive, and keeps the source labels in the output. In the sample, the first pair agrees after normalization (120 and -120 kN in the original reports). The second pair still differs by 8 kN.
+```console
+python review.py examples/report-a.csv examples/report-b.csv > comparison.csv
+python -B -m unittest -v
+```
+
+Each input row has a member ID, load case, axial force, force unit (N, kN, or MN), and sign convention (`compression_positive` or `tension_positive`). Rows are matched by member and load case even when file order differs. Output includes each source filename and line, the original values and conventions, both forces in compression-positive kN, and a status. Missing counterparts and duplicate keys are handled explicitly. The comparison default is 0.01 kN and can be overridden with `--tolerance-kn`. This is a file-comparison tolerance.
+
+| Member | Report A | Report B | Result |
+| --- | --- | --- | --- |
+| DEMO-B01 | +120 kN, compression positive | -120,000 N, tension positive | Agree after normalization |
+| DEMO-B02 | +108 kN, compression positive | -100 kN, tension positive | Review the remaining 8 kN difference |
+| DEMO-B03 / DEMO-B04 | Present in one report each | Missing counterpart | Check the export scope |
 
 ## Structural system selection
 
-For a fictional office floor, compare a concrete beam-and-slab layout, a flat slab, and composite steel framing against the same brief: column grid, clear height, facade constraints, and construction sequence. Record what controls each option:
+Consider a fictional office floor with an 8 m by 8 m grid, a fixed 3.8 m floor-to-floor height, a 2.7 m clear-height target, and service routes through the main corridor. Compare each option against this brief before committing to a layout.
 
-| Option | Review focus |
-| --- | --- |
-| Beam and slab | Beam depth, service routes, and deflection under service loads |
-| Flat slab | Punching shear at columns, long-term deflection, and openings near supports |
-| Composite framing | Structural depth, erection sequence, and fire protection |
+| Scheme | What to check first | Evidence to keep |
+| --- | --- | --- |
+| Reinforced-concrete beam and slab | Beam downstands at corridor service crossings and beam deflection | Coordinated section and serviceability results |
+| Reinforced-concrete flat slab | Punching around columns, openings near supports, and long-term slab deflection | Column-zone layouts and punching and deflection checks |
+| Composite steel framing | Installed depth with fire protection, sequencing, and erection access | Typical framing section, erection assumptions, and temporary-stage checks |
 
-The table is an example of a review record. The script checks consistency of supplied report values. Member capacity, deflection, crack width, and system selection require separate engineering analysis.
+The comparison records trade-offs and evidence still needed. Engineers review the supporting analyses before making a selection.
 
-## Planned AI-assisted workflow
+## AI-assisted development plan
 
-Use Grok Build to help write importers and regression tests using synthetic reports. An AI assistant could draft a comparison note from validated rows, cite the source entry for each discrepancy, and flag missing assumptions for engineer review. The comparison arithmetic stays in code.
+A scoped Grok Build task is to propose regression tests for duplicate keys, unsupported units, and reordered input. Give the agent only the synthetic fixture and CSV schema, then check the diff and test outputs before merging. A later reporting experiment can turn the comparison CSV into a short review note that cites source rows and leaves missing inputs visible. The comparison arithmetic is deterministic Python.

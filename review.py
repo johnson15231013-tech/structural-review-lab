@@ -28,10 +28,10 @@ def read_report(path: Path) -> dict:
                 or not set(FIELDS).issubset(reader.fieldnames)):
             raise ValueError(f"{path}: expected columns {', '.join(FIELDS)}")
         while True:
-            source = f"{path.name}:{reader.line_num + 1}"
             row = next(reader, None)
             if row is None:
                 break
+            source = f"{path.name}:{reader.line_num}"
             if None in row or any(not (row[key] or "").strip() for key in FIELDS):
                 raise ValueError(f"{source}: missing required value or extra column")
             member, case, axial_force, unit, sign = (row[key].strip() for key in FIELDS)

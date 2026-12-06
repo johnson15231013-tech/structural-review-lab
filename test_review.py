@@ -5,6 +5,7 @@ import sys
 import unittest
 from decimal import Decimal
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from review import read_report, write_comparison
 
@@ -27,6 +28,24 @@ class ReviewTests(unittest.TestCase):
         self.assertEqual(Decimal(rows["DEMO-B02"]["difference_kn"]), 8)
         self.assertEqual(rows["DEMO-B03"]["status"], "MISSING_B")
         self.assertEqual(rows["DEMO-B04"]["status"], "MISSING_A")
+
+    def test_rejects_ambiguous_inputs_with_source_location(self):
+        header = "member,load_case,axial_force,unit,sign_convention\n"
+        valid_row = "B1,SLS,120,kN,compression_positive\n"
+        cases = (
+            ("\n" + valid_row + valid_row, "fixture.csv:4: duplicate member and load case"),
+            ("B1,SLS,120,kn,compression_positive\n", "fixture.csv:2: unsupported force unit"),
+            ("B1,SLS,120,kN,\n", "fixture.csv:2: missing required value"),
+            ("B1,SLS,NaN,kN,compression_positive\n", "fixture.csv:2: expected a finite force"),
+        )
+        with TemporaryDirectory() as directory:
+            fixture = Path(directory) / "fixture.csv"
+            for rows, message in cases:
+                with self.subTest(rows=rows):
+                    fixture.write_text(header + rows, encoding="utf-8")
+                    with self.assertRaises(ValueError) as error:
+                        read_report(fixture)
+                    self.assertIn(message, str(error.exception))
 
     def test_tolerance_boundary_is_inclusive(self):
         output = io.StringIO()

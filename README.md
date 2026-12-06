@@ -31,6 +31,8 @@ Consider a fictional office floor with an 8 m by 8 m grid, a fixed 3.8 m floor-t
 
 The comparison records trade-offs and evidence still needed. Engineers review the supporting analyses before making a selection.
 
-## AI-assisted development plan
+## Grok Build review
 
-A scoped Grok Build task is to propose regression tests for duplicate keys, unsupported units, and reordered input. Give the agent only the synthetic fixture and CSV schema, then check the diff and test outputs before merging. A later reporting experiment can turn the comparison CSV into a short review note that cites source rows and leaves missing inputs visible. The comparison arithmetic is deterministic Python.
+Grok Build CLI 1.0.104 was used for a text-only review of the synthetic CSV importer and test coverage. I supplied the CSV schema, the normalization rules, and the existing test scenarios. The review raised malformed exports, including empty cells and near-miss unit spellings, as cases to test. I translated that feedback into tests that require explicit errors for an empty sign convention and the unsupported lowercase unit kn. The importer continues to accept surrounding whitespace around supported tokens.
+
+The same validation test covers duplicate member/load-case pairs and nonfinite force values. It also checks that a blank line before a duplicate does not shift the reported source location. I implemented the changes and verified them locally with the unittest command above.
